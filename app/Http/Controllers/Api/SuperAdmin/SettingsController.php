@@ -30,6 +30,37 @@ class SettingsController extends Controller
         ]);
     }
 
+    public function summary(): JsonResponse
+    {
+        $studentsBySchoolYear = DB::table('users')
+            ->select('school_year')
+            ->selectRaw('COUNT(*) as count')
+            ->where('role', 'student')
+            ->whereNotNull('school_year')
+            ->groupBy('school_year')
+            ->orderBy('school_year')
+            ->get();
+
+        return response()->json([
+            'data' => [
+                'departments' => DB::table('departments')->count(),
+                'program_chairs' => DB::table('users')
+                    ->where('role', 'program_chair')
+                    ->count(),
+                'active_instructors' => DB::table('users')
+                    ->where('role', 'instructor')
+                    ->where('status', 'active')
+                    ->count(),
+                'active_students' => DB::table('users')
+                    ->where('role', 'student')
+                    ->where('status', 'active')
+                    ->count(),
+                'subjects' => DB::table('subjects')->count(),
+                'students_by_school_year' => $studentsBySchoolYear,
+            ],
+        ]);
+    }
+
     public function update(Request $request): JsonResponse
     {
         $validated = $request->validate([
