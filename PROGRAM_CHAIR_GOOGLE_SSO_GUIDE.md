@@ -1,8 +1,14 @@
 # Program Chair Google SSO: Step-by-Step Setup
 
-This guide adds Google sign-in for Program Chair accounts in the Expo app and
-issues a Laravel Sanctum API token after the backend verifies the Google ID
-token.
+This guide adds Google sign-in for Program Chair accounts in the Expo mobile
+app and issues a Laravel Sanctum API token after the backend verifies the
+Google ID token. Use an Expo development build for mobile sign-in; Expo Go
+cannot run the native Google Sign-In module or reliably test OAuth redirects.
+
+For the Laravel implementation without Expo/EAS setup, see the
+[backend-only guide](./PROGRAM_CHAIR_GOOGLE_SSO_BACKEND_GUIDE.md).
+For Expo app integration steps, see the
+[frontend guide](./PROGRAM_CHAIR_GOOGLE_SSO_FRONTEND_GUIDE.md).
 
 The flow is:
 
@@ -16,16 +22,22 @@ The flow is:
 
 The existing superadmin email/password login remains unchanged.
 
-## Important: Expo Go cannot run this Google sign-in module
+## Important: use a development build for mobile OAuth
 
 The native Google Sign-In library in this guide requires custom native code.
-It will not run in Expo Go. Use an Expo development build for testing and
-production. You can continue using Expo Go for screens that do not need this
-native Google sign-in module.
+It will not run in Expo Go. Expo also documents that Expo Go cannot be used to
+locally test OAuth or OpenID Connect redirects because its app scheme cannot be
+customized. Use an Expo development build for mobile sign-in. You can continue
+using Expo Go for screens that do not need authentication.
 
 This guide uses `react-native-nitro-google-signin`, which uses Android
 Credential Manager and the Google Sign-In SDK on iOS. Check its current
 compatibility requirements against your Expo SDK before installing it.
+
+The Web application client ID is still required: Laravel uses it to verify the
+ID token's audience, and the native sign-in library requests a token for that
+client. It does not replace the Android OAuth client used to identify the
+Android package and signing certificate.
 
 ## Before you begin
 
@@ -48,11 +60,13 @@ In the [Google Cloud Console](https://console.cloud.google.com/):
 2. Configure the OAuth consent screen with the application name and support
    email. If the app is in testing mode, add the Program Chair's Google email
    under **Test users**.
-3. Create these OAuth client IDs:
+3. Create these OAuth client IDs for the platforms you will build:
    - **Web application**: Laravel uses this ID to verify the audience of the
-     Google ID token.
+     Google ID token. The Expo native sign-in library also uses it to request
+     an ID token for Laravel.
    - **Android**: use the Android package name and the SHA-1 fingerprint for
-     the signing certificate of the build you are testing.
+     the signing certificate of the build you are testing. You do not need
+     Android Studio to get the fingerprint when building with EAS; see below.
    - **iOS**: use the iOS bundle identifier. Copy the reversed client ID for
      the app's iOS URL scheme.
 4. Keep the **Web application client ID** handy. It ends in
@@ -61,6 +75,38 @@ In the [Google Cloud Console](https://console.cloud.google.com/):
 For Android, add the SHA-1 fingerprint for each signing key you use (for
 example, local debug and EAS/Play signing). A missing or mismatched SHA-1 can
 make Google sign-in fail even when the client IDs are correct.
+
+For the native sign-in flow in this guide, you do **not** configure an
+authorized redirect URI on the Web client. The app uses the Android or iOS
+native sign-in flow, while the Web client ID is the ID-token audience. Do not
+register an `exp://` or Expo Go URL as a Google redirect URI. A browser-based
+OAuth authorization-code flow is a different setup: it needs an HTTPS
+server-side callback, and Expo Go is not supported for testing its redirect
+back into the app.
+
+### Get the EAS Android SHA-1 without Android Studio
+
+If you build the Android development app with EAS, EAS manages the signing
+keystore; Android Studio is not required. In the Expo app folder, open the
+credentials menu:
+
+```powershell
+npx eas-cli@latest credentials -p android
+```
+
+Select the Android build profile, then download its keystore credentials to
+your computer. Keep the downloaded keystore and `credentials.json` private;
+never commit them. Use the `keyAlias` and keystore path shown in
+`credentials.json` to run `keytool` (included with a Java JDK):
+
+```powershell
+keytool -list -v -keystore .\path\to\keystore.jks -alias YOUR_KEY_ALIAS
+```
+
+Enter the keystore password when prompted and copy the `SHA1` value into the
+Android OAuth client. If the app is already published through Google Play, use
+the app-signing certificate fingerprint shown in Play Console for the
+installed Play build; the upload key and Play app-signing key can differ.
 
 For iOS, the reversed client ID looks like
 `com.googleusercontent.apps.123456789-example`. Use the value shown for your
@@ -588,7 +634,8 @@ matching SHA-1 registered. The web client ID is public and is used by the
 native library to obtain an ID token for Laravel.
 
 After adding a native module or changing the plugin, rebuild the development
-app. Metro reload alone is not enough:
+app. Metro reload alone is not enough. If you have Android Studio and the
+Android SDK installed, you can build locally:
 
 ```powershell
 npx expo prebuild
@@ -596,9 +643,17 @@ npx expo run:android
 ```
 
 Use `npx expo run:ios` on macOS for an iOS development build. If you use EAS,
-create a development profile and build a development client instead. Avoid
-`npx expo prebuild --clean` if you have native changes that you have not
-backed up.
+create a development profile and build a development client instead. This
+does not require Android Studio:
+
+```powershell
+npx eas-cli@latest build:configure
+npx eas-cli@latest build --profile development --platform android
+```
+
+Install the resulting development build on your phone and open the project
+with `npx expo start --dev-client`. Avoid `npx expo prebuild --clean` if you
+have native changes that you have not backed up.
 
 In a frontend environment file, add the web client ID:
 
@@ -654,7 +709,7 @@ export async function signInProgramChair() {
   }
 
   const response = await axiosInstance.post(
-    '/program-chair/auth/google',
+    '/program-chair/auth/google'   ,
     { id_token: idToken },
   );
 
@@ -690,8 +745,9 @@ token.
    php artisan serve --host=0.0.0.0 --port=8000
    ```
 
-2. Launch the **development build**, not Expo Go, and sign in using the Google
-   email assigned to an active Program Chair account.
+2. Launch the installed **development build**, not Expo Go, and sign in using
+   the Google email assigned to an active Program Chair account. Expo Go does
+   not support testing this native sign-in or the app's OAuth redirect.
 3. Confirm the app receives a Sanctum token and user data.
 4. In Postman, use the returned Sanctum token as a Bearer token and request
    `GET /api/me` or an existing protected Program Chair endpoint.
@@ -706,6 +762,7 @@ Sanctum tokens in screenshots, chat, source control, or Postman collections.
 | Symptom | Check |
 |---|---|
 | Module not found / Nitro module unavailable | Install a development build; Expo Go does not contain this native module. Rebuild after installing it. |
+| OAuth redirect does not return to Expo Go | Expo Go cannot customize the app scheme needed for OAuth redirects. Test sign-in in a development build instead. |
 | Android `DEVELOPER_ERROR` | Verify package name and the SHA-1 for the exact build signing key in Google Cloud. |
 | iOS sign-in returns to browser but not the app | Check the reversed iOS client ID in the plugin's `iosUrlScheme`, then rebuild. |
 | Laravel says token invalid | Verify the app and Laravel use the same Google Cloud project and the configured **Web** client ID is the ID-token audience. |
@@ -715,6 +772,8 @@ Sanctum tokens in screenshots, chat, source control, or Postman collections.
 ## Official references
 
 - [Expo: Google authentication](https://docs.expo.dev/guides/google-authentication/)
+- [Expo: Authentication with OAuth or OpenID providers](https://docs.expo.dev/guides/authentication/)
+- [Expo: App credentials](https://docs.expo.dev/app-signing/app-credentials/)
 - [Nitro Google Sign-In: Expo setup](https://react-native-nitro-google-sign-in.github.io/docs/setup/expo)
 - [Nitro Google Sign-In: Google Cloud setup](https://react-native-nitro-google-sign-in.github.io/docs/setup/google-cloud)
 - [Google: Verify Google ID tokens on your server](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)

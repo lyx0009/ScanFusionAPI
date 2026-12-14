@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProgramChair\StudentController as ProgramChairStudentController;
 use App\Http\Controllers\Api\ProgramChair\SubjectController as ProgramChairSubjectController;
 use App\Http\Controllers\Api\ProgramChair\SubjectEnrollmentController;
+use App\Http\Controllers\Api\ProgramChair\GoogleAuthController;
 use App\Http\Controllers\Api\StudentArchiveController;
 use App\Http\Controllers\Api\SuperAdmin\DepartmentController;
 use App\Http\Controllers\Api\SuperAdmin\DepartmentSectionController;
@@ -16,6 +17,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:5,1');
+
+Route::post('program-chair/auth/google',[GoogleAuthController::class, 'login'],)   
+    ->middleware('throttle:5,1');    
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
