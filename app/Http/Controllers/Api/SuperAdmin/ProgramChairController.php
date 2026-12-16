@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 class ProgramChairController extends Controller
@@ -30,6 +31,7 @@ class ProgramChairController extends Controller
             'last_name' => ['required', 'string', 'max:50'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'department_id' => ['required', 'integer', 'exists:departments,id'],
+            'password' => ['sometimes', 'required', 'string', 'min:12'],
         ]);
 
         $programChair = DB::transaction(function () use ($validated): User {
@@ -37,7 +39,9 @@ class ProgramChairController extends Controller
             $user->first_name = $validated['first_name'];
             $user->last_name = $validated['last_name'];
             $user->email = $validated['email'];
-            $user->password = null;
+            $user->password = isset($validated['password'])
+                ? Hash::make($validated['password'])
+                : null;
             $user->role = 'program_chair';
             $user->status = 'active';
             $user->department_id = $validated['department_id'];
@@ -74,7 +78,13 @@ class ProgramChairController extends Controller
             ],
             'department_id' => ['sometimes', 'required', 'integer', 'exists:departments,id'],
             'status' => ['sometimes', 'required', Rule::in(['active', 'inactive'])],
+            'password' => ['sometimes', 'required', 'string', 'min:12'],
         ]);
+
+        if (array_key_exists('password', $validated)) {
+            $programChair->password = Hash::make($validated['password']);
+            unset($validated['password']);
+        }
 
         if (array_key_exists('department_id', $validated)) {
             $programChair->department_id = $validated['department_id'];

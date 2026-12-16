@@ -65,6 +65,36 @@ class ProgramChairApiTest extends TestCase
         ]);
     }
 
+    public function test_superadmin_can_assign_a_password_when_creating_or_updating_a_program_chair(): void
+    {
+        Sanctum::actingAs($this->createUser());
+        $department = $this->createDepartment();
+
+        $created = $this->postJson('/api/admin/program-chairs', [
+            'first_name' => 'Taylor',
+            'last_name' => 'Chair',
+            'email' => 'password.chair@example.test',
+            'department_id' => $department->id,
+            'password' => 'ChairPassword2026!',
+        ])->assertCreated()
+            ->assertJsonMissingPath('data.password');
+
+        $chair = User::findOrFail($created->json('data.id'));
+        $this->assertTrue(Hash::check('ChairPassword2026!', $chair->password));
+
+        $this->patchJson("/api/admin/program-chairs/{$chair->id}", [
+            'password' => 'UpdatedChairPassword2026!',
+        ])->assertOk()
+            ->assertJsonMissingPath('data.password');
+
+        $this->assertTrue(
+            Hash::check(
+                'UpdatedChairPassword2026!',
+                $chair->fresh()->password,
+            ),
+        );
+    }
+
     public function test_only_superadmins_can_access_program_chair_routes(): void
     {
         $this->getJson('/api/admin/program-chairs')->assertUnauthorized();

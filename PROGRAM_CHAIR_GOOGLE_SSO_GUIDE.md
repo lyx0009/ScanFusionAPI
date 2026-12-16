@@ -20,7 +20,9 @@ The flow is:
    Chair account. It does not create accounts from arbitrary Google logins.
 5. Laravel returns a Sanctum token for API requests.
 
-The existing superadmin email/password login remains unchanged.
+Active superadmin, Program Chair, student, and instructor accounts can use the
+email/password login endpoint for development. Google sign-in remains a
+separate flow.
 
 ## Important: use a development build for mobile OAuth
 
@@ -33,6 +35,10 @@ using Expo Go for screens that do not need authentication.
 This guide uses `react-native-nitro-google-signin`, which uses Android
 Credential Manager and the Google Sign-In SDK on iOS. Check its current
 compatibility requirements against your Expo SDK before installing it.
+
+For development in Expo Go, use email and password; the mobile login screen
+does not load the native Google Sign-In module. Restore Google sign-in when
+using a configured development build.
 
 The Web application client ID is still required: Laravel uses it to verify the
 ID token's audience, and the native sign-in library requests a token for that
@@ -51,6 +57,38 @@ Android package and signing certificate.
   created without passwords. Apply the existing password-nullability migration
   if it is still pending.
 - Do not run `php artisan migrate:fresh` on a database with data.
+
+## Temporary email/password login with Postman
+
+The superadmin can create or set passwords for accounts through the existing
+admin API. First sign in with the superadmin at `POST /api/login`, then use the
+returned token as a Bearer token for the protected admin requests.
+
+Include a password of at least 12 characters in a create request, for example:
+
+```http
+POST /api/admin/program-chairs
+Authorization: Bearer SUPERADMIN_TOKEN
+Content-Type: application/json
+
+{
+  "first_name": "Taylor",
+  "last_name": "Chair",
+  "email": "taylor.chair@example.edu",
+  "department_id": 1,
+  "password": "A-unique-password-2026"
+}
+```
+
+The same optional `password` field is accepted when creating students and
+instructors. Passwords are hashed before they are stored and are never
+included in API responses. For accounts already in the database, send only a
+new password using `PATCH /api/admin/program-chairs/{id}`,
+`PATCH /api/admin/students/{id}`, or
+`PATCH /api/admin/instructors/{id}`.
+
+All roles sign in with their email and password at `POST /api/login`. There is
+no separate username field; the student ID is not a login identifier.
 
 ## Step 1: Create Google OAuth credentials
 
