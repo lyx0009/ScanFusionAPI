@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 class InstructorController extends Controller
@@ -38,6 +39,7 @@ class InstructorController extends Controller
                 'distinct',
                 'exists:departments,id',
             ],
+            'password' => ['sometimes', 'required', 'string', 'min:12'],
         ]);
 
         $instructor = DB::transaction(function () use ($validated): User {
@@ -47,7 +49,9 @@ class InstructorController extends Controller
             $user->last_name = $validated['last_name'];
             $user->email = $validated['email'];
             $user->phone = $validated['phone'] ?? null;
-            $user->password = null;
+            $user->password = isset($validated['password'])
+                ? Hash::make($validated['password'])
+                : null;
             $user->role = 'instructor';
             $user->status = 'active';
             $user->save();
@@ -94,7 +98,12 @@ class InstructorController extends Controller
                 'exists:departments,id',
             ],
             'status' => ['sometimes', 'required', Rule::in(['active', 'inactive'])],
+            'password' => ['sometimes', 'required', 'string', 'min:12'],
         ]);
+
+        if (array_key_exists('password', $validated)) {
+            $instructor->password = Hash::make($validated['password']);
+        }
 
         foreach (['first_name', 'middle_name', 'last_name', 'email', 'phone'] as $field) {
             if (array_key_exists($field, $validated)) {

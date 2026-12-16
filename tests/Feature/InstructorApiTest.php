@@ -88,6 +88,38 @@ class InstructorApiTest extends TestCase
         ]);
     }
 
+    public function test_superadmin_can_assign_an_instructor_password(): void
+    {
+        Sanctum::actingAs($this->createUser());
+        $department = $this->createDepartment();
+
+        $created = $this->postJson('/api/admin/instructors', [
+            'first_name' => 'Jordan',
+            'last_name' => 'Instructor',
+            'email' => 'password.instructor@example.test',
+            'department_ids' => [$department->id],
+            'password' => 'InstructorPassword2026!',
+        ])->assertCreated()
+            ->assertJsonMissingPath('data.password');
+
+        $instructor = User::findOrFail($created->json('data.id'));
+        $this->assertTrue(
+            Hash::check('InstructorPassword2026!', $instructor->password),
+        );
+
+        $this->patchJson("/api/admin/instructors/{$instructor->id}", [
+            'password' => 'UpdatedInstructorPassword2026!',
+        ])->assertOk()
+            ->assertJsonMissingPath('data.password');
+
+        $this->assertTrue(
+            Hash::check(
+                'UpdatedInstructorPassword2026!',
+                $instructor->fresh()->password,
+            ),
+        );
+    }
+
     public function test_instructor_requires_at_least_one_valid_department(): void
     {
         Sanctum::actingAs($this->createUser());

@@ -2,15 +2,16 @@
 
 namespace App\Http\Controllers\Api\SuperAdmin;
 
-use RuntimeException;
 use App\Http\Controllers\Controller;
 use App\Models\DepartmentSection;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class StudentController extends Controller
 {
@@ -52,6 +53,7 @@ class StudentController extends Controller
             'department_id' => ['required', 'integer', 'exists:departments,id'],
             'year_level' => ['required', Rule::in(self::YEAR_LEVELS)],
             'section' => ['required', 'string', 'max:10', 'regex:/^[A-Z]$/'],
+            'password' => ['sometimes', 'required', 'string', 'min:12'],
         ]);
 
         $this->ensureSectionIsConfigured(
@@ -78,7 +80,9 @@ class StudentController extends Controller
             $user->middle_name = $validated['middle_name'] ?? null;
             $user->last_name = $validated['last_name'];
             $user->email = $validated['email'];
-            $user->password = null;
+            $user->password = isset($validated['password'])
+                ? Hash::make($validated['password'])
+                : null;
             $user->role = 'student';
             $user->status = 'active';
             $user->department_id = $validated['department_id'];
@@ -140,6 +144,7 @@ class StudentController extends Controller
                 'regex:/^[A-Z]$/',
             ],
             'status' => ['sometimes', 'required', Rule::in(['active', 'inactive'])],
+            'password' => ['sometimes', 'required', 'string', 'min:12'],
         ]);
 
         if (array_intersect(
@@ -167,6 +172,10 @@ class StudentController extends Controller
             if (array_key_exists($field, $validated)) {
                 $student->{$field} = $validated[$field];
             }
+        }
+
+        if (array_key_exists('password', $validated)) {
+            $student->password = Hash::make($validated['password']);
         }
 
         $student->save();

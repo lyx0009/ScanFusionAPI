@@ -21,15 +21,22 @@ class AuthController extends Controller
 
         if (
             ! $user
-            || ! $user->isSuperAdmin()
+            || ! in_array($user->role, [
+                'superadmin',
+                'program_chair',
+                'student',
+                'instructor',
+            ], true)
             || $user->status !== 'active'
+            || ($user->role === 'student' && $user->is_archived)
+            || ($user->role === 'program_chair' && $user->department_id === null)
             || ! is_string($user->password)
             || ! Hash::check($credentials['password'], $user->password)
         ) {
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
-        $token = $user->createToken('superadmin-api')->plainTextToken;
+        $token = $user->createToken($user->role.'-api')->plainTextToken;
 
         return response()->json([
             'token_type' => 'Bearer',

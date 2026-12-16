@@ -82,6 +82,42 @@ class StudentApiTest extends TestCase
         ]);
     }
 
+    public function test_superadmin_can_assign_a_student_password(): void
+    {
+        Sanctum::actingAs($this->createUser());
+        $department = $this->createDepartment();
+        $this->createSectionConfiguration($department, '1st Year', 'A');
+
+        $created = $this->postJson('/api/admin/students', [
+            'student_id' => '2026400011',
+            'first_name' => 'Taylor',
+            'last_name' => 'Student',
+            'email' => 'password.student@example.test',
+            'department_id' => $department->id,
+            'year_level' => '1st Year',
+            'section' => 'A',
+            'password' => 'StudentPassword2026!',
+        ])->assertCreated()
+            ->assertJsonMissingPath('data.password');
+
+        $student = User::findOrFail($created->json('data.id'));
+        $this->assertTrue(
+            Hash::check('StudentPassword2026!', $student->password),
+        );
+
+        $this->patchJson("/api/admin/students/{$student->id}", [
+            'password' => 'UpdatedStudentPassword2026!',
+        ])->assertOk()
+            ->assertJsonMissingPath('data.password');
+
+        $this->assertTrue(
+            Hash::check(
+                'UpdatedStudentPassword2026!',
+                $student->fresh()->password,
+            ),
+        );
+    }
+
     public function test_student_section_must_match_department_and_year_configuration(): void
     {
         Sanctum::actingAs($this->createUser());
