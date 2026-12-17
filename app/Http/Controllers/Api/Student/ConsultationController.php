@@ -75,6 +75,18 @@ class ConsultationController extends Controller
                             ->where('s.year_level', $student->year_level)
                             ->where('s.section', $student->section)
                             ->where('s.school_year', $student->school_year);
+                    })
+                    ->orWhere(function ($q) use ($student) {
+                        $q->whereNull('a.subject_id')
+                            ->where('a.department_id', $student->department_id)
+                            ->where(function ($target) use ($student): void {
+                                $target->whereNull('a.year_level')
+                                    ->orWhere('a.year_level', $student->year_level);
+                            })
+                            ->where(function ($target) use ($student): void {
+                                $target->whereNull('a.section')
+                                    ->orWhere('a.section', $student->section);
+                            });
                     });
             })
             ->orderBy('a.date')

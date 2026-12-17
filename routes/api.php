@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\Instructor\ArchivedSyllabusController;
 use App\Http\Controllers\Api\Instructor\AvailabilityController;
 use App\Http\Controllers\Api\Instructor\DashboardController as InstructorDashboardController;
 use App\Http\Controllers\Api\Instructor\GoogleAuthController as InstructorGoogleAuthController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Api\Instructor\MaterialController;
 use App\Http\Controllers\Api\Instructor\SubjectController as InstructorSubjectController;
 use App\Http\Controllers\Api\Instructor\SyllabusController;
 use App\Http\Controllers\Api\ProgramChair\GoogleAuthController;
+use App\Http\Controllers\Api\ProgramChair\ImportController as ProgramChairImportController;
 use App\Http\Controllers\Api\ProgramChair\StudentController as ProgramChairStudentController;
 use App\Http\Controllers\Api\ProgramChair\SubjectController as ProgramChairSubjectController;
 use App\Http\Controllers\Api\ProgramChair\SubjectEnrollmentController;
@@ -25,6 +27,7 @@ use App\Http\Controllers\Api\SuperAdmin\DepartmentSectionController;
 use App\Http\Controllers\Api\SuperAdmin\InstructorController;
 use App\Http\Controllers\Api\SuperAdmin\ProgramChairController;
 use App\Http\Controllers\Api\SuperAdmin\SettingsController;
+use App\Http\Controllers\Api\SuperAdmin\ImportController as SuperAdminImportController;
 use App\Http\Controllers\Api\SuperAdmin\StudentController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -70,6 +73,8 @@ Route::middleware('auth:sanctum')->group(function () {
                 [ProgramChairSubjectController::class, 'instructors'],
             );
 
+            Route::post('import/subjects', [ProgramChairImportController::class, 'importSubjects']);
+
             Route::apiResource('subjects', ProgramChairSubjectController::class)
                 ->parameters(['subjects' => 'subject']);
 
@@ -105,6 +110,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('subjects/{subject}/topics/{topicId}/materials/upload', [MaterialController::class, 'upload']);
             Route::get('subjects/{subject}/topics/{topicId}/materials/{materialId}/download', [MaterialController::class, 'download']);
             Route::delete('subjects/{subject}/topics/{topicId}/materials/{materialId}', [MaterialController::class, 'destroy']);
+
+            Route::get('archived-syllabus', [ArchivedSyllabusController::class, 'index']);
+            Route::get('archived-syllabus/{archiveId}', [ArchivedSyllabusController::class, 'show']);
+            Route::delete('archived-syllabus/{archiveId}', [ArchivedSyllabusController::class, 'destroy']);
 
             Route::get('availability', [AvailabilityController::class, 'index']);
             Route::post('availability', [AvailabilityController::class, 'store']);
@@ -158,6 +167,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
             Route::apiResource('students', StudentController::class)
                 ->parameters(['students' => 'student']);
+
+            Route::post('import/students', [SuperAdminImportController::class, 'importStudents']);
+            Route::post('import/instructors', [SuperAdminImportController::class, 'importInstructors']);
+            Route::post('import/program-chairs', [SuperAdminImportController::class, 'importProgramChairs']);
 
             Route::get('settings', [SettingsController::class, 'show']);
             Route::get('settings/summary', [SettingsController::class, 'summary']);
