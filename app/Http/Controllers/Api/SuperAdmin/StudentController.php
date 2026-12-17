@@ -3,14 +3,13 @@
 namespace App\Http\Controllers\Api\SuperAdmin;
 
 use App\Http\Controllers\Controller;
-use App\Models\DepartmentSection;
 use App\Models\User;
+use App\Services\SectionConfigurationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class StudentController extends Controller
@@ -204,30 +203,11 @@ class StudentController extends Controller
         ?string $yearLevel,
         ?string $section,
     ): void {
-        if ($departmentId === null || $yearLevel === null || $section === null) {
-            throw ValidationException::withMessages([
-                'section' => [
-                    'A department, year level, and section are required to validate the student assignment.',
-                ],
-            ]);
-        }
-
-        $configuredSections = DepartmentSection::query()
-            ->where('department_id', $departmentId)
-            ->where('year_level', $yearLevel)
-            ->value('sections');
-
-        $availableSections = is_string($configuredSections)
-            ? explode(',', $configuredSections)
-            : [];
-
-        if (! in_array($section, $availableSections, true)) {
-            throw ValidationException::withMessages([
-                'section' => [
-                    'The selected section is not configured for this department and year level.',
-                ],
-            ]);
-        }
+        app(SectionConfigurationService::class)->ensureConfigured(
+            $departmentId,
+            $yearLevel,
+            $section,
+        );
     }
 
     private function normalizeSection(Request $request): void

@@ -1,10 +1,24 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\Instructor\AvailabilityController;
+use App\Http\Controllers\Api\Instructor\DashboardController as InstructorDashboardController;
+use App\Http\Controllers\Api\Instructor\GoogleAuthController as InstructorGoogleAuthController;
+use App\Http\Controllers\Api\Instructor\MaterialController;
+use App\Http\Controllers\Api\Instructor\SubjectController as InstructorSubjectController;
+use App\Http\Controllers\Api\Instructor\SyllabusController;
+use App\Http\Controllers\Api\ProgramChair\GoogleAuthController;
 use App\Http\Controllers\Api\ProgramChair\StudentController as ProgramChairStudentController;
 use App\Http\Controllers\Api\ProgramChair\SubjectController as ProgramChairSubjectController;
 use App\Http\Controllers\Api\ProgramChair\SubjectEnrollmentController;
-use App\Http\Controllers\Api\ProgramChair\GoogleAuthController;
+use App\Http\Controllers\Api\Student\ConsultationController as StudentConsultationController;
+use App\Http\Controllers\Api\Student\DashboardController as StudentDashboardController;
+use App\Http\Controllers\Api\Student\GoogleAuthController as StudentGoogleAuthController;
+use App\Http\Controllers\Api\Student\InstructorController as StudentInstructorController;
+use App\Http\Controllers\Api\Student\ProgressController as StudentProgressController;
+use App\Http\Controllers\Api\Student\QuizController as StudentQuizController;
+use App\Http\Controllers\Api\Student\SubjectController as StudentSubjectController;
+use App\Http\Controllers\Api\Student\TopicController as StudentTopicController;
 use App\Http\Controllers\Api\StudentArchiveController;
 use App\Http\Controllers\Api\SuperAdmin\DepartmentController;
 use App\Http\Controllers\Api\SuperAdmin\DepartmentSectionController;
@@ -18,8 +32,14 @@ use Illuminate\Support\Facades\Route;
 Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:5,1');
 
-Route::post('program-chair/auth/google',[GoogleAuthController::class, 'login'],)   
-    ->middleware('throttle:5,1');    
+Route::post('program-chair/auth/google', [GoogleAuthController::class, 'login'])
+    ->middleware('throttle:5,1');
+
+Route::post('instructor/auth/google', [InstructorGoogleAuthController::class, 'login'])
+    ->middleware('throttle:5,1');
+
+Route::post('student/auth/google', [StudentGoogleAuthController::class, 'login'])
+    ->middleware('throttle:5,1');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -62,6 +82,58 @@ Route::middleware('auth:sanctum')->group(function () {
                 'students/{student}/subjects/{subject}/access',
                 [SubjectEnrollmentController::class, 'updateAccess'],
             );
+        });
+
+    Route::prefix('instructor')
+        ->middleware('instructor')
+        ->group(function () {
+            Route::get('dashboard', [InstructorDashboardController::class, 'index']);
+
+            Route::get('subjects', [InstructorSubjectController::class, 'index']);
+            Route::get('subjects/{subject}', [InstructorSubjectController::class, 'show']);
+
+            Route::get('subjects/{subject}/topics', [SyllabusController::class, 'index']);
+            Route::post('subjects/{subject}/topics', [SyllabusController::class, 'store']);
+            Route::post('subjects/{subject}/syllabus/parse', [SyllabusController::class, 'parse']);
+            Route::patch('subjects/{subject}/topics/{topicId}', [SyllabusController::class, 'update']);
+            Route::delete('subjects/{subject}/topics/{topicId}', [SyllabusController::class, 'destroy']);
+            Route::patch('subjects/{subject}/topics/{topicId}/lock', [SyllabusController::class, 'toggleLock']);
+            Route::patch('subjects/{subject}/topics/week/lock', [SyllabusController::class, 'lockWeek']);
+
+            Route::get('subjects/{subject}/topics/{topicId}/materials', [MaterialController::class, 'index']);
+            Route::post('subjects/{subject}/topics/{topicId}/materials', [MaterialController::class, 'store']);
+            Route::post('subjects/{subject}/topics/{topicId}/materials/upload', [MaterialController::class, 'upload']);
+            Route::get('subjects/{subject}/topics/{topicId}/materials/{materialId}/download', [MaterialController::class, 'download']);
+            Route::delete('subjects/{subject}/topics/{topicId}/materials/{materialId}', [MaterialController::class, 'destroy']);
+
+            Route::get('availability', [AvailabilityController::class, 'index']);
+            Route::post('availability', [AvailabilityController::class, 'store']);
+            Route::patch('availability/{slotId}', [AvailabilityController::class, 'update']);
+            Route::delete('availability/{slotId}', [AvailabilityController::class, 'destroy']);
+        });
+
+    Route::prefix('student')
+        ->middleware('student')
+        ->group(function () {
+            Route::get('dashboard', [StudentDashboardController::class, 'index']);
+
+            Route::get('subjects', [StudentSubjectController::class, 'index']);
+            Route::get('subjects/{subject}', [StudentSubjectController::class, 'show']);
+
+            Route::post('scan', [StudentTopicController::class, 'scan']);
+            Route::get('topics/{topicId}', [StudentTopicController::class, 'show']);
+            Route::get('topics/{topicId}/materials/{materialId}/download', [StudentTopicController::class, 'downloadMaterial']);
+
+            Route::get('progress', [StudentProgressController::class, 'index']);
+
+            Route::get('instructors', [StudentInstructorController::class, 'index']);
+
+            Route::get('consultations', [StudentConsultationController::class, 'index']);
+            Route::get('consultations/{instructorId}/slots', [StudentConsultationController::class, 'slots']);
+
+            Route::post('quizzes/generate', [StudentQuizController::class, 'generate']);
+            Route::post('quizzes/submit', [StudentQuizController::class, 'submit']);
+            Route::get('quizzes/attempts', [StudentQuizController::class, 'attempts']);
         });
 
     Route::prefix('admin')

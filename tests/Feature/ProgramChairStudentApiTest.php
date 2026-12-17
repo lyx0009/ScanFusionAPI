@@ -7,6 +7,7 @@ use App\Models\DepartmentSection;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -144,6 +145,69 @@ class ProgramChairStudentApiTest extends TestCase
 
         $this->getJson("/api/program-chair/students/{$student->id}")
             ->assertNotFound();
+    }
+
+    public function test_program_chair_created_student_with_password_can_log_in(): void
+    {
+        $department = $this->createDepartment();
+        $chair = $this->createProgramChair($department);
+        $this->createSectionConfiguration($department, '1st Year', 'A');
+
+        Sanctum::actingAs($chair);
+
+        $created = $this->postJson('/api/program-chair/students', [
+            'student_id' => '2026400008',
+            'first_name' => 'Taylor',
+            'last_name' => 'Student',
+            'email' => 'password.student@example.test',
+            'year_level' => '1st Year',
+            'section' => 'A',
+            'password' => 'StrongPassword123!',
+        ])->assertCreated();
+
+        $student = User::findOrFail($created->json('data.id'));
+        $this->assertTrue(Hash::check('StrongPassword123!', $student->password));
+
+        $this->postJson('/api/login', [
+            'email' => 'password.student@example.test',
+            'password' => 'StrongPassword123!',
+        ])->assertOk()
+            ->assertJsonPath('user.role', 'student');
+    }
+
+    public function test_program_chair_can_set_a_new_student_password_on_update(): void
+    {
+        $department = $this->createDepartment();
+        $chair = $this->createProgramChair($department);
+        $student = $this->createStudent($department, '2026400009');
+
+        Sanctum::actingAs($chair);
+
+        $this->patchJson("/api/program-chair/students/{$student->id}", [
+            'password' => 'NewStrongPassword123!',
+        ])->assertOk();
+
+        $student->refresh();
+        $this->assertTrue(Hash::check('NewStrongPassword123!', $student->password));
+    }
+
+    public function test_section_configuration_with_spaces_is_normalized_consistently(): void
+    {
+        $department = $this->createDepartment();
+        $chair = $this->createProgramChair($department);
+        $this->createSectionConfiguration($department, '1st Year', 'A, B');
+
+        Sanctum::actingAs($chair);
+
+        $this->postJson('/api/program-chair/students', [
+            'student_id' => '2026400010',
+            'first_name' => 'Taylor',
+            'last_name' => 'Student',
+            'email' => 'spaced.section@example.test',
+            'year_level' => '1st Year',
+            'section' => 'b',
+        ])->assertCreated()
+            ->assertJsonPath('data.section', 'B');
     }
 
     public function test_only_authenticated_active_program_chairs_can_access_routes(): void

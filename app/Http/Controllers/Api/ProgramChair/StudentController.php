@@ -3,14 +3,14 @@
 namespace App\Http\Controllers\Api\ProgramChair;
 
 use App\Http\Controllers\Controller;
-use App\Models\DepartmentSection;
 use App\Models\User;
+use App\Services\SectionConfigurationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class StudentController extends Controller
@@ -99,6 +99,7 @@ class StudentController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'year_level' => ['required', Rule::in(self::YEAR_LEVELS)],
             'section' => ['required', 'string', 'max:10', 'regex:/^[A-Z]$/'],
+            'password' => ['sometimes', 'required', 'string', 'min:12'],
         ]);
 
         $this->ensureSectionIsConfigured(
@@ -125,7 +126,9 @@ class StudentController extends Controller
             $student->middle_name = $validated['middle_name'] ?? null;
             $student->last_name = $validated['last_name'];
             $student->email = $validated['email'];
-            $student->password = null;
+            $student->password = isset($validated['password'])
+                ? Hash::make($validated['password'])
+                : null;
             $student->role = 'student';
             $student->status = 'active';
             $student->department_id = $chair->department_id;
@@ -197,6 +200,7 @@ class StudentController extends Controller
                 'required',
                 Rule::in(['active', 'inactive']),
             ],
+            'password' => ['sometimes', 'required', 'string', 'min:12'],
         ]);
 
         if (
@@ -222,6 +226,10 @@ class StudentController extends Controller
             if (array_key_exists($field, $validated)) {
                 $student->{$field} = $validated[$field];
             }
+        }
+
+        if (array_key_exists('password', $validated)) {
+            $student->password = Hash::make($validated['password']);
         }
 
         $student->save();
@@ -274,22 +282,12 @@ class StudentController extends Controller
         string $yearLevel,
         string $section,
     ): void {
-        $configuredSections = DepartmentSection::query()
-            ->where('department_id', $departmentId)
-            ->where('year_level', $yearLevel)
-            ->value('sections');
-
-        $availableSections = is_string($configuredSections)
-            ? explode(',', $configuredSections)
-            : [];
-
-        if (! in_array($section, $availableSections, true)) {
-            throw ValidationException::withMessages([
-                'section' => [
-                    'The selected section is not configured for your department and year level.',
-                ],
-            ]);
-        }
+        app(SectionConfigurationService::class)->ensureConfigured(
+            $departmentId,
+            $yearLevel,
+            $section,
+            'The selected section is not configured for your department and year level.',
+        );
     }
 
     private function normalizeSection(Request $request): void

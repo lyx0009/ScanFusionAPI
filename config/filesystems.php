@@ -17,6 +17,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Uploads Disk (syllabi, learning materials)
+    |--------------------------------------------------------------------------
+    |
+    | The disk used for instructor-uploaded files. Defaults to the local disk;
+    | set UPLOADS_DISK=b2 and fill the B2_* env vars to store files on
+    | Backblaze B2 (S3-compatible).
+    |
+    */
+
+    'uploads_disk' => env('UPLOADS_DISK', 'local'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
     |
@@ -56,6 +69,20 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'b2' => [
+            'driver' => 's3',
+            'key' => env('B2_APPLICATION_KEY_ID'),
+            'secret' => env('B2_APPLICATION_KEY'),
+            'region' => env('B2_REGION', 'us-west-004'),
+            'bucket' => env('B2_BUCKET_NAME'),
+            'endpoint' => env('B2_ENDPOINT'),
+            'url' => env('B2_URL'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
             'throw' => false,
             'report' => false,
         ],
