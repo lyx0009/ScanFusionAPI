@@ -47,6 +47,7 @@ class DashboardController extends Controller
                 'sp.*',
                 's.topic_title',
                 's.week_number',
+                'sub.id as subject_id',
                 'sub.subject_name as subject_title',
                 'q.token',
             ]);

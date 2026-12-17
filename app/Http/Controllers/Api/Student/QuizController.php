@@ -80,7 +80,15 @@ class QuizController extends Controller
                     'difficulty' => $difficulty,
                 ]);
 
-                $saved[] = DB::table('quizzes')->where('id', $id)->first();
+                $saved[] = [
+                    'id' => $id,
+                    'question' => trim((string) $question['question']),
+                    'type' => $type,
+                    'choice_a' => trim((string) ($question['choice_a'] ?? '')),
+                    'choice_b' => trim((string) ($question['choice_b'] ?? '')),
+                    'choice_c' => trim((string) ($question['choice_c'] ?? '')),
+                    'choice_d' => trim((string) ($question['choice_d'] ?? '')),
+                ];
             }
         });
 

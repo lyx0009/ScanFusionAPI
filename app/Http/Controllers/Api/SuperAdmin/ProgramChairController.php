@@ -47,7 +47,7 @@ class ProgramChairController extends Controller
             $user->department_id = $validated['department_id'];
             $user->save();
 
-            return $user->load('department');
+            return $user->load('department:id,department_code,department_name');
         });
 
         return response()->json(['data' => $programChair], 201);
@@ -58,7 +58,7 @@ class ProgramChairController extends Controller
         $this->ensureProgramChair($programChair);
 
         return response()->json([
-            'data' => $programChair->load('department'),
+            'data' => $programChair->load('department:id,department_code,department_name'),
         ]);
     }
 
@@ -100,7 +100,9 @@ class ProgramChairController extends Controller
         $programChair->save();
 
         return response()->json([
-            'data' => $programChair->refresh()->load('department'),
+            'data' => $programChair->refresh()->load(
+                'department:id,department_code,department_name',
+            ),
         ]);
     }
 

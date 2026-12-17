@@ -101,25 +101,27 @@ class InstructorController extends Controller
             'password' => ['sometimes', 'required', 'string', 'min:12'],
         ]);
 
-        if (array_key_exists('password', $validated)) {
-            $instructor->password = Hash::make($validated['password']);
-        }
-
-        foreach (['first_name', 'middle_name', 'last_name', 'email', 'phone'] as $field) {
-            if (array_key_exists($field, $validated)) {
-                $instructor->{$field} = $validated[$field];
+        DB::transaction(function () use ($instructor, $validated): void {
+            if (array_key_exists('password', $validated)) {
+                $instructor->password = Hash::make($validated['password']);
             }
-        }
 
-        if (array_key_exists('department_ids', $validated)) {
-            $instructor->departments()->sync($validated['department_ids']);
-        }
+            foreach (['first_name', 'middle_name', 'last_name', 'email', 'phone'] as $field) {
+                if (array_key_exists($field, $validated)) {
+                    $instructor->{$field} = $validated[$field];
+                }
+            }
 
-        if (array_key_exists('status', $validated)) {
-            $instructor->status = $validated['status'];
-        }
+            if (array_key_exists('status', $validated)) {
+                $instructor->status = $validated['status'];
+            }
 
-        $instructor->save();
+            $instructor->save();
+
+            if (array_key_exists('department_ids', $validated)) {
+                $instructor->departments()->sync($validated['department_ids']);
+            }
+        });
 
         return response()->json([
             'data' => $instructor->refresh()->load(
