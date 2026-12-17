@@ -131,7 +131,7 @@ class StudentArchiveApiTest extends TestCase
         ]);
     }
 
-    public function test_restoring_student_clears_archive_metadata_but_preserves_inactive_status(): void
+    public function test_restoring_student_clears_archive_metadata_and_reactivates_account(): void
     {
         $superAdmin = $this->createUser();
         Sanctum::actingAs($superAdmin);
@@ -150,7 +150,7 @@ class StudentArchiveApiTest extends TestCase
         $this->postJson("/api/admin/students/{$student->id}/restore")
             ->assertOk()
             ->assertJsonPath('data.is_archived', false)
-            ->assertJsonPath('data.status', 'inactive');
+            ->assertJsonPath('data.status', 'active');
 
         $this->assertDatabaseHas('users', [
             'id' => $student->id,
@@ -158,7 +158,7 @@ class StudentArchiveApiTest extends TestCase
             'archived_at' => null,
             'archived_by' => null,
             'archive_reason' => 'inactive',
-            'status' => 'inactive',
+            'status' => 'active',
         ]);
     }
 

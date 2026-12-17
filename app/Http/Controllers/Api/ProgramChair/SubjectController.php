@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api\ProgramChair;
 
 use App\Http\Controllers\Controller;
-use App\Models\DepartmentSection;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\SectionConfigurationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,14 +36,10 @@ class SubjectController extends Controller
             'year_level' => ['required', Rule::in(self::YEAR_LEVELS)],
         ]);
 
-        $configuredSections = DepartmentSection::query()
-            ->where('department_id', $chair->department_id)
-            ->where('year_level', $validated['year_level'])
-            ->value('sections');
-
-        $sections = is_string($configuredSections)
-            ? array_map('trim', explode(',', $configuredSections))
-            : [];
+        $sections = app(SectionConfigurationService::class)->sectionsFor(
+            (int) $chair->department_id,
+            $validated['year_level'],
+        );
 
         return response()->json([
             'data' => [
@@ -441,22 +437,11 @@ class SubjectController extends Controller
         string $yearLevel,
         string $section,
     ): void {
-        $configuredSections = DepartmentSection::query()
-            ->where('department_id', $departmentId)
-            ->where('year_level', $yearLevel)
-            ->value('sections');
-
-        $availableSections = is_string($configuredSections)
-            ? array_map('trim', explode(',', $configuredSections))
-            : [];
-
-        if (! in_array($section, $availableSections, true)) {
-            throw ValidationException::withMessages([
-                'section' => [
-                    'The selected section is not configured for your department and year level.',
-                ],
-            ]);
-        }
+        app(SectionConfigurationService::class)->ensureConfigured(
+            $departmentId,
+            $yearLevel,
+            $section,
+        );
     }
 
     private function ensureInstructorIsAvailable(

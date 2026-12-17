@@ -39,4 +39,10 @@ return [
         'client_id' => env('GOOGLE_WEB_CLIENT_ID'),
     ],
 
+    'groq' => [
+        'key' => env('GROQ_API_KEY'),
+        'url' => env('GROQ_API_URL', 'https://api.groq.com/openai/v1/chat/completions'),
+        'model' => env('GROQ_API_MODEL', 'openai/gpt-oss-20b'),
+    ],
+
 ];

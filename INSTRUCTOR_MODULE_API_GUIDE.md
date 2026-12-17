@@ -9,11 +9,11 @@ last name, Google email, optional phone, and one or more departments. In this
 Laravel API, `email` is the canonical database field for the Google email.
 The API assigns the role and active status; clients cannot choose them.
 
-Instructor accounts are provisioned for Google SSO and do not receive a
-password. This guide creates and manages accounts only; Google SSO login still
-needs a backend endpoint that verifies Google's token and matches the verified
-email to an existing active instructor. Do not expose public instructor
-registration.
+Instructor accounts are provisioned for Google SSO and do not need a
+password. Sign in through `POST /api/instructor/auth/google` with a Google ID
+token. The API verifies the token, matches its verified email to an existing
+active instructor, and returns a Sanctum bearer token. Do not expose public
+instructor registration.
 
 ## 1. Open the project in VS Code
 

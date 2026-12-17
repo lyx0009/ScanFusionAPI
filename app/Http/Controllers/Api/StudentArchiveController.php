@@ -201,6 +201,7 @@ class StudentArchiveController extends Controller
             $student->archived_at = null;
             $student->archived_by = null;
             $student->archive_reason = 'inactive';
+            $student->status = 'active';
             $student->save();
 
             return $student->load(

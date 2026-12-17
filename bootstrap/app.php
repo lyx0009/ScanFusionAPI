@@ -1,7 +1,9 @@
 <?php
 
-use App\Http\Middleware\EnsureSuperAdmin;
+use App\Http\Middleware\EnsureInstructor;
 use App\Http\Middleware\EnsureProgramChair;
+use App\Http\Middleware\EnsureStudent;
+use App\Http\Middleware\EnsureSuperAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'superadmin' => EnsureSuperAdmin::class,
             'programchair' => EnsureProgramChair::class,
+            'instructor' => EnsureInstructor::class,
+            'student' => EnsureStudent::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
